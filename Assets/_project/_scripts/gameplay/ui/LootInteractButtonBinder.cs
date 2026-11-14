@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Routes <c>btnInteract</c> clicks to loot, repairable, or locked door unlock.
+/// Routes <c>btnInteract</c> clicks to loot, repairable, locked door unlock, or level exit.
 /// Place on <c>btnInteract</c> (or assign the Button explicitly).
 /// </summary>
 [RequireComponent(typeof(Button))]
@@ -14,6 +14,10 @@ public sealed class LootInteractButtonBinder : MonoBehaviour
     {
         if (button == null)
             button = GetComponent<Button>();
+
+        // Ensure the scene-registered visibility view exists even if not yet on the prefab/scene.
+        if (GetComponent<PlayerInteractButtonView>() == null)
+            gameObject.AddComponent<PlayerInteractButtonView>();
     }
 
     void OnEnable()
@@ -49,6 +53,13 @@ public sealed class LootInteractButtonBinder : MonoBehaviour
 
         BuildingDoor door = BuildingDoor.CurrentUnlockable;
         if (door != null)
+        {
             door.TryUnlockWithRequiredItem();
+            return;
+        }
+
+        LevelExitArea exit = LevelExitArea.CurrentExit;
+        if (exit != null)
+            exit.TryExit();
     }
 }

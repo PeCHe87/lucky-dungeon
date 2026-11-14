@@ -6,68 +6,76 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Wires interact binder + bounce animation onto battleground btnInteract.
+/// Wires <see cref="PlayerInteractButtonView"/> + binder + bounce onto scene <c>btnInteract</c>.
+/// Button must start active so the view can register, then hides itself in Awake.
 /// </summary>
 static class LootInteractButtonSceneInstaller
 {
-    const string ScenePath = "Assets/_project/_scenes/battleground.unity";
-    const string SessionKey = "LootInteractButtonSceneInstaller_v3";
-    const string ControlsName = "controls";
+    const string BattlegroundScenePath = "Assets/_project/_scenes/battleground.unity";
+    const string Level0ScenePath = "Assets/_project/_scenes/level_0.unity";
+    const string SessionKey = "LootInteractButtonSceneInstaller_v4";
     const string ButtonName = "btnInteract";
 
     [MenuItem("Tools/Loot/Ensure Interact Button On Battleground")]
     static void InstallFromMenu()
     {
         SessionState.SetBool(SessionKey, false);
-        EnsureSceneWired();
+        EnsureScenesWired();
     }
 
     [InitializeOnLoadMethod]
     static void ScheduleInstall()
     {
-        EditorApplication.delayCall += EnsureSceneWired;
+        EditorApplication.delayCall += EnsureScenesWired;
     }
 
-    static void EnsureSceneWired()
+    static void EnsureScenesWired()
     {
         if (SessionState.GetBool(SessionKey, false))
             return;
 
         if (EditorApplication.isCompiling || EditorApplication.isUpdating)
         {
-            EditorApplication.delayCall += EnsureSceneWired;
+            EditorApplication.delayCall += EnsureScenesWired;
             return;
         }
 
-        Scene activeScene = EditorSceneManager.GetActiveScene();
-        bool wasLoaded = activeScene.path == ScenePath;
-        Scene scene;
+        bool anyDirty = false;
+        anyDirty |= EnsureSceneWired(BattlegroundScenePath);
+        anyDirty |= EnsureSceneWired(Level0ScenePath);
 
-        if (wasLoaded)
-        {
-            scene = activeScene;
-        }
-        else
-        {
-            if (!System.IO.File.Exists(ScenePath))
-                return;
-            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-        }
+        if (anyDirty)
+            Debug.Log($"[{nameof(LootInteractButtonSceneInstaller)}] Wired PlayerInteractButtonView on btnInteract.");
+
+        SessionState.SetBool(SessionKey, true);
+    }
+
+    static bool EnsureSceneWired(string scenePath)
+    {
+        if (!System.IO.File.Exists(scenePath))
+            return false;
+
+        Scene activeScene = EditorSceneManager.GetActiveScene();
+        bool wasLoaded = activeScene.path == scenePath;
+        Scene scene = wasLoaded
+            ? activeScene
+            : EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
 
         bool dirty = false;
 
-        GameObject controls = FindChildByName(scene, ControlsName);
-        if (controls == null)
+        GameObject buttonObject = FindChildByName(scene, ButtonName);
+        if (buttonObject == null)
             goto SaveAndExit;
 
-        Transform buttonTransform = controls.transform.Find(ButtonName);
-        if (buttonTransform == null)
-            goto SaveAndExit;
-
-        GameObject buttonObject = buttonTransform.gameObject;
         var button = buttonObject.GetComponent<Button>();
         if (button == null)
             goto SaveAndExit;
+
+        if (buttonObject.GetComponent<PlayerInteractButtonView>() == null)
+        {
+            buttonObject.AddComponent<PlayerInteractButtonView>();
+            dirty = true;
+        }
 
         var binder = buttonObject.GetComponent<LootInteractButtonBinder>();
         if (binder == null)
@@ -91,9 +99,10 @@ static class LootInteractButtonSceneInstaller
             dirty = true;
         }
 
-        if (buttonObject.activeSelf)
+        // Must start active so PlayerInteractButtonView.Awake registers Instance.
+        if (!buttonObject.activeSelf)
         {
-            buttonObject.SetActive(false);
+            buttonObject.SetActive(true);
             dirty = true;
         }
 
@@ -102,13 +111,12 @@ static class LootInteractButtonSceneInstaller
         {
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[LootInteractButtonSceneInstaller] Wired interact binder + bounce on btnInteract.");
         }
 
-        if (!wasLoaded && scene.isLoaded && !string.IsNullOrEmpty(activeScene.path))
-            EditorSceneManager.OpenScene(activeScene.path, OpenSceneMode.Single);
+        if (!wasLoaded && scene.isLoaded)
+            EditorSceneManager.CloseScene(scene, true);
 
-        SessionState.SetBool(SessionKey, true);
+        return dirty;
     }
 
     static GameObject FindChildByName(Scene scene, string name)

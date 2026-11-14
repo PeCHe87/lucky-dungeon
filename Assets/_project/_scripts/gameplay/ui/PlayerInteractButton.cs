@@ -1,17 +1,19 @@
 using UnityEngine;
 
 /// <summary>
-/// Shared HUD <c>btnInteract</c> visibility for loot search, repairables, and locked-door unlock.
+/// Shared HUD <c>btnInteract</c> visibility for loot search, repairables, locked-door unlock, and level exits.
 /// Sources OR together so one system leaving range does not hide the button for the other.
+/// Visibility is applied through the scene-registered <see cref="PlayerInteractButtonView"/>.
 /// </summary>
 public static class PlayerInteractButton
 {
-    static GameObject s_interactButton;
     static bool s_lootAvailable;
     static bool s_repairAvailable;
     static bool s_doorUnlockAvailable;
+    static bool s_levelExitAvailable;
 
-    public static bool IsVisible => s_lootAvailable || s_repairAvailable || s_doorUnlockAvailable;
+    public static bool IsVisible =>
+        s_lootAvailable || s_repairAvailable || s_doorUnlockAvailable || s_levelExitAvailable;
 
     public static void SetLootAvailable(bool available)
     {
@@ -40,37 +42,27 @@ public static class PlayerInteractButton
         Refresh();
     }
 
-    static void Refresh()
+    public static void SetLevelExitAvailable(bool available)
     {
-        EnsureInteractButton();
-
-        bool visible = IsVisible;
-        if (s_interactButton != null && s_interactButton.activeSelf != visible)
-            s_interactButton.SetActive(visible);
-
-        GameEvents.RaiseLootInteractAvailableChanged(visible);
-    }
-
-    static void EnsureInteractButton()
-    {
-        if (s_interactButton == null)
-        {
-            GameObject controls = GameObject.Find("controls");
-            if (controls != null)
-            {
-                Transform button = controls.transform.Find("btnInteract");
-                if (button != null)
-                    s_interactButton = button.gameObject;
-            }
-        }
-
-        if (s_interactButton == null)
+        if (s_levelExitAvailable == available)
             return;
 
-        if (s_interactButton.GetComponent<LootInteractButtonBinder>() == null)
-            s_interactButton.AddComponent<LootInteractButtonBinder>();
+        s_levelExitAvailable = available;
+        Refresh();
+    }
 
-        if (s_interactButton.GetComponent<UiBounceLoopAnimation>() == null)
-            s_interactButton.AddComponent<UiBounceLoopAnimation>();
+    /// <summary>
+    /// Called by <see cref="PlayerInteractButtonView"/> after it registers so pending availability is applied.
+    /// </summary>
+    internal static void NotifyViewReady() => Refresh();
+
+    static void Refresh()
+    {
+        bool visible = IsVisible;
+        PlayerInteractButtonView view = PlayerInteractButtonView.Instance;
+        if (view != null)
+            view.SetVisible(visible);
+
+        GameEvents.RaiseLootInteractAvailableChanged(visible);
     }
 }
