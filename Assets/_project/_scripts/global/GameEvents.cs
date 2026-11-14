@@ -37,6 +37,9 @@ public static class GameEvents
     /// <summary>Fired after a loot container finishes opening with the items just granted (merged by id).</summary>
     public static event Action<IReadOnlyList<(string itemId, int amount)>> LootObtained;
 
+    /// <summary>Fired when an equipped weapon's lifetime is exhausted (before fallback equip).</summary>
+    public static event Action<WeaponData> WeaponBroken;
+
     internal static void RaisePlayerDied() => PlayerDied?.Invoke();
 
     internal static void RaiseDungeonRunStarted(Dungeon dungeon) =>
@@ -62,4 +65,7 @@ public static class GameEvents
 
     internal static void RaiseLootObtained(IReadOnlyList<(string itemId, int amount)> entries) =>
         LootObtained?.Invoke(entries);
+
+    internal static void RaiseWeaponBroken(WeaponData data) =>
+        WeaponBroken?.Invoke(data);
 }

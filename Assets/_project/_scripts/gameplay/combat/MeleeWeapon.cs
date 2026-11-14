@@ -392,6 +392,9 @@ public sealed class MeleeWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IAt
         CancelAttack();
         LogMagazine("Lifetime exhausted — reverting to broken melee fallback.");
 
+        if (data != null)
+            GameEvents.RaiseWeaponBroken(data);
+
         WeaponHolder holder = GetComponentInParent<WeaponHolder>();
         if (holder == null)
         {
