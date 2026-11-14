@@ -129,6 +129,11 @@ public static class RangedWeaponInfoVisibilityPrefabSetup
             return false;
         }
 
+        Transform bgTransform = infoTransform.Find("panel/bg");
+        if (bgTransform == null)
+            bgTransform = FindChildByName(infoTransform, "bg");
+        GameObject background = bgTransform != null ? bgTransform.gameObject : null;
+
         Transform ammoTransform = infoTransform.Find("panel/txtAmmo");
         if (ammoTransform == null)
             ammoTransform = FindChildByName(infoTransform, "txtAmmo");
@@ -147,6 +152,7 @@ public static class RangedWeaponInfoVisibilityPrefabSetup
         var so = new SerializedObject(view);
         SerializedProperty holderProp = so.FindProperty("weaponHolder");
         SerializedProperty fillProp = so.FindProperty("fillImage");
+        SerializedProperty backgroundProp = so.FindProperty("background");
         SerializedProperty ammoProp = so.FindProperty("ammoLabel");
 
         if (holderProp != null && holderProp.objectReferenceValue != holder)
@@ -158,6 +164,12 @@ public static class RangedWeaponInfoVisibilityPrefabSetup
         if (fillProp != null && fillProp.objectReferenceValue != fillImage)
         {
             fillProp.objectReferenceValue = fillImage;
+            changed = true;
+        }
+
+        if (backgroundProp != null && background != null && backgroundProp.objectReferenceValue != background)
+        {
+            backgroundProp.objectReferenceValue = background;
             changed = true;
         }
 

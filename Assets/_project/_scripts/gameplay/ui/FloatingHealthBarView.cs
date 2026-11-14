@@ -4,8 +4,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// World-space health bar bound to a co-located <see cref="CombatEntityHealth"/>.
-/// Builds a billboarded canvas hierarchy at runtime when UI refs are unset.
-/// Updates fill amount when HP changes.
+/// Optionally builds a billboarded canvas hierarchy at runtime when UI refs are unset
+/// (createOnLoad). Updates fill amount when HP changes.
 /// </summary>
 [DefaultExecutionOrder(110)]
 public sealed class FloatingHealthBarView : MonoBehaviour
@@ -22,6 +22,10 @@ public sealed class FloatingHealthBarView : MonoBehaviour
     [SerializeField, Min(0.001f)] float canvasWorldScale = 0.01f;
     [SerializeField] Color backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.85f);
     [SerializeField] Color fillColor = new Color(0.25f, 0.85f, 0.3f, 1f);
+
+    [Header("Creation")]
+    [Tooltip("When enabled, builds the world-space bar hierarchy at runtime if UI refs are unset.")]
+    [SerializeField] bool createOnLoad = true;
 
     [Header("Visibility")]
     [Tooltip("When enabled, the bar stays hidden until the first non-lethal hit.")]
@@ -59,7 +63,10 @@ public sealed class FloatingHealthBarView : MonoBehaviour
             health = GetComponent<CombatEntityHealth>();
 
         if (fillImage == null)
-            EnsureBarHierarchy();
+        {
+            if (createOnLoad)
+                EnsureBarHierarchy();
+        }
         else if (showHealthNumbers)
             EnsureHealthLabel();
 

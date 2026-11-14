@@ -35,6 +35,7 @@ public sealed class RangedWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IA
     bool _isPlayerWeapon;
 
     Coroutine _pendingMuzzleVfxCoroutine;
+    Coroutine _pendingShellVfxCoroutine;
     Coroutine _pendingProjectileCoroutine;
 
     void Awake()
@@ -239,6 +240,15 @@ public sealed class RangedWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IA
                 _pendingMuzzleVfxCoroutine = StartCoroutine(SpawnMuzzleVfxAfterDelay(muzzle, ctx));
         }
 
+        if (data.ShellVfx != null)
+        {
+            float shellDelay = data.ShellVfxDelay;
+            if (shellDelay <= 0f)
+                SpawnShellVfx(in ctx);
+            else
+                _pendingShellVfxCoroutine = StartCoroutine(SpawnShellVfxAfterDelay(shellDelay, ctx));
+        }
+
         float projectileDelay = data.ResolveProjectileSpawnDelaySeconds();
         if (projectileDelay <= 0f)
             FirePendingProjectile();
@@ -249,6 +259,7 @@ public sealed class RangedWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IA
     void CancelPendingFireFx()
     {
         CancelPendingMuzzleVfxCoroutine();
+        CancelPendingShellVfxCoroutine();
         CancelPendingProjectileCoroutine();
     }
 
@@ -259,6 +270,15 @@ public sealed class RangedWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IA
 
         StopCoroutine(_pendingMuzzleVfxCoroutine);
         _pendingMuzzleVfxCoroutine = null;
+    }
+
+    void CancelPendingShellVfxCoroutine()
+    {
+        if (_pendingShellVfxCoroutine == null)
+            return;
+
+        StopCoroutine(_pendingShellVfxCoroutine);
+        _pendingShellVfxCoroutine = null;
     }
 
     void CancelPendingProjectileCoroutine()
@@ -275,6 +295,13 @@ public sealed class RangedWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IA
         yield return new WaitForSeconds(vfx.ResolveSpawnDelaySeconds());
         _pendingMuzzleVfxCoroutine = null;
         SpawnMuzzleVfx(vfx, in ctx);
+    }
+
+    IEnumerator SpawnShellVfxAfterDelay(float delaySeconds, AttackContext ctx)
+    {
+        yield return new WaitForSeconds(delaySeconds);
+        _pendingShellVfxCoroutine = null;
+        SpawnShellVfx(in ctx);
     }
 
     IEnumerator SpawnProjectileAfterDelay(float delaySeconds, AttackContext ctx)
@@ -323,6 +350,29 @@ public sealed class RangedWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IA
 
         if (vfx.destroyDelaySeconds > 0f)
             Destroy(instance, vfx.destroyDelaySeconds);
+    }
+
+    void SpawnShellVfx(in AttackContext ctx)
+    {
+        if (data == null || data.ShellVfx == null || ctx.attacker == null)
+            return;
+
+        Vector3 facing = ctx.facing;
+        facing.y = 0f;
+        if (facing.sqrMagnitude < 1e-8f)
+            facing = Vector3.forward;
+        else
+            facing.Normalize();
+
+        Transform origin = firePoint != null ? firePoint : ctx.attacker;
+        Quaternion facingRot = Quaternion.LookRotation(facing, Vector3.up);
+        Vector3 position = origin.position + facingRot * data.ShellVfxLocalOffset;
+        Quaternion rotation = facingRot * Quaternion.Euler(data.ShellVfxLocalEulerAngles);
+        GameObject instance = Instantiate(data.ShellVfx, position, rotation);
+
+        ParticleSystem[] systems = instance.GetComponentsInChildren<ParticleSystem>(true);
+        for (int i = 0; i < systems.Length; i++)
+            systems[i].Play(true);
     }
 
     void SpawnProjectile(in AttackContext ctx)

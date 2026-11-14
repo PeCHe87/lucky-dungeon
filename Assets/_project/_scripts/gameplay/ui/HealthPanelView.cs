@@ -5,12 +5,12 @@ using UnityEngine.UI;
 /// <summary>
 /// HUD health bar bound to the player's <see cref="CombatEntityHealth"/>.
 /// Resolves child UI references at runtime when unset.
-/// Updates fill amount and a current/max label when HP changes.
+/// Updates a Slider value and a current/max label when HP changes.
 /// </summary>
 public sealed class HealthPanelView : MonoBehaviour
 {
     [SerializeField] CombatEntityHealth playerHealth;
-    [SerializeField] Image fillImage;
+    [SerializeField] Slider healthSlider;
     [SerializeField] TextMeshProUGUI healthLabel;
 
     void Awake()
@@ -59,13 +59,12 @@ public sealed class HealthPanelView : MonoBehaviour
         if (playerHealth == null)
             return;
 
-        if (fillImage != null)
-        {
-            float ratio = playerHealth.MaxHitPoints > 0f
-                ? playerHealth.CurrentHitPoints / playerHealth.MaxHitPoints
-                : 0f;
-            fillImage.fillAmount = Mathf.Clamp01(ratio);
-        }
+        float ratio = playerHealth.MaxHitPoints > 0f
+            ? Mathf.Clamp01(playerHealth.CurrentHitPoints / playerHealth.MaxHitPoints)
+            : 0f;
+
+        if (healthSlider != null)
+            healthSlider.SetValueWithoutNotify(ratio);
 
         if (healthLabel != null)
         {
@@ -84,11 +83,14 @@ public sealed class HealthPanelView : MonoBehaviour
                 playerHealth = playerState.GetComponent<CombatEntityHealth>();
         }
 
-        if (fillImage == null)
+        if (healthSlider == null)
+            healthSlider = GetComponentInChildren<Slider>(true);
+
+        if (healthSlider != null)
         {
-            Transform fillTransform = transform.Find("bg/fill");
-            if (fillTransform != null)
-                fillImage = fillTransform.GetComponent<Image>();
+            healthSlider.minValue = 0f;
+            healthSlider.maxValue = 1f;
+            healthSlider.interactable = false;
         }
 
         if (healthLabel == null)

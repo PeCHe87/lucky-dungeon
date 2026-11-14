@@ -24,6 +24,16 @@ public sealed class AssaultWeaponData : WeaponData
     [Tooltip("Optional muzzle flash. Empty prefab = no VFX. Timed independently of projectiles.")]
     [SerializeField] RangedMuzzleVfx muzzleVfx;
 
+    [Header("Shell VFX")]
+    [Tooltip("Optional shell eject VFX. Empty = no shells.")]
+    [SerializeField] GameObject shellVfx;
+    [Tooltip("Delay in seconds from attack start before spawning shell VFX.")]
+    [SerializeField, Min(0f)] float shellVfxDelay;
+    [Tooltip("Offset from the fire point (or attacker) in facing-local space (forward = +Z).")]
+    [SerializeField] Vector3 shellVfxLocalOffset;
+    [Tooltip("Extra Euler rotation (degrees) applied after facing, in local space.")]
+    [SerializeField] Vector3 shellVfxLocalEulerAngles;
+
     [Header("Impact VFX")]
     [Tooltip("Spawned when a projectile hits an obstacle/wall. Empty = no VFX.")]
     [SerializeField] GameObject projectileImpactVfx;
@@ -61,6 +71,10 @@ public sealed class AssaultWeaponData : WeaponData
             ? projectileObstacleLayers
             : (LayerMask)LayerMask.GetMask("Obstacle");
     public RangedMuzzleVfx MuzzleVfx => muzzleVfx;
+    public GameObject ShellVfx => shellVfx;
+    public float ShellVfxDelay => shellVfxDelay;
+    public Vector3 ShellVfxLocalOffset => shellVfxLocalOffset;
+    public Vector3 ShellVfxLocalEulerAngles => shellVfxLocalEulerAngles;
     public GameObject ProjectileImpactVfx => projectileImpactVfx;
     public float ProjectileImpactVfxLifetime => projectileImpactVfxLifetime;
     public float MaxAttackRange => maxAttackRange;

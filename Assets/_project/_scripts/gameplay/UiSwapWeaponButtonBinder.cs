@@ -13,6 +13,8 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
     const string AmmoIconPath = "ammo/icon";
     const string AmmoLabelPath = "ammo/txtAmmo";
     const string MeleePanelPath = "melee";
+    const string UsesPanelPath = "uses";
+    const string UsesLabelPath = "uses/txtAmount";
 
     [SerializeField] WeaponHolder weaponHolder;
     [Tooltip("If unset, uses first PlayerEntityState in the scene.")]
@@ -28,6 +30,11 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
     [SerializeField] Image ammoIcon;
     [SerializeField] TextMeshProUGUI ammoLabel;
 
+    [Header("Magazine / uses")]
+    [Tooltip("Shows magazine bullets (ranged) or charge uses (melee) for the equipped weapon.")]
+    [SerializeField] GameObject usesPanel;
+    [SerializeField] TextMeshProUGUI usesLabel;
+
     [Header("Melee durability")]
     [Tooltip("Shown only for finite-lifetime melee weapons (not fists).")]
     [SerializeField] GameObject meleePanel;
@@ -37,6 +44,7 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
     CanvasGroup _canvasGroup;
     string _trackedAmmoItemId;
     int _lastShownAmmoAmount = int.MinValue;
+    RangedWeapon _subscribedRanged;
     MeleeWeapon _subscribedMelee;
 
     void Awake()
@@ -79,7 +87,7 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
         GameEvents.PlayerRunInventoryChanged -= OnInventoryChanged;
         GameEvents.LootObtained -= OnLootObtained;
         GameEvents.DungeonRunStarted -= OnDungeonRunStarted;
-        UnsubscribeMelee();
+        UnsubscribeWeaponAmmo();
     }
 
     void LateUpdate()
@@ -118,13 +126,22 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
         }
     }
 
-    void OnMeleeDurabilityChanged() => ApplyMeleeDurabilitySlider(_subscribedMelee);
+    void OnWeaponAmmoChanged()
+    {
+        RefreshUsesPanel();
+        if (_subscribedMelee != null)
+            ApplyMeleeDurabilitySlider(_subscribedMelee);
+    }
+
+    void OnWeaponReloadStarted() => RefreshUsesPanel();
 
     void RefreshEquippedWeaponUi()
     {
         RefreshWeaponIcon();
         RefreshAmmoPanel();
+        RefreshWeaponAmmoSubscription();
         RefreshMeleeDurabilityPanel();
+        RefreshUsesPanel();
     }
 
     void SyncTrackedAmmoAmountIfChanged()
@@ -181,6 +198,20 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
             Transform label = transform.Find(AmmoLabelPath);
             if (label != null)
                 ammoLabel = label.GetComponent<TextMeshProUGUI>();
+        }
+
+        if (usesPanel == null)
+        {
+            Transform panel = transform.Find(UsesPanelPath);
+            if (panel != null)
+                usesPanel = panel.gameObject;
+        }
+
+        if (usesLabel == null)
+        {
+            Transform label = transform.Find(UsesLabelPath);
+            if (label != null)
+                usesLabel = label.GetComponent<TextMeshProUGUI>();
         }
 
         if (meleePanel == null)
@@ -263,20 +294,105 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
         }
     }
 
+    void RefreshWeaponAmmoSubscription()
+    {
+        RangedWeapon nextRanged = weaponHolder != null && weaponHolder.Current is RangedWeapon ranged
+            ? ranged
+            : null;
+        MeleeWeapon nextMelee = weaponHolder != null && weaponHolder.Current is MeleeWeapon melee
+            ? melee
+            : null;
+
+        if (_subscribedRanged == nextRanged && _subscribedMelee == nextMelee)
+            return;
+
+        UnsubscribeWeaponAmmo();
+
+        _subscribedRanged = nextRanged;
+        if (_subscribedRanged != null)
+        {
+            _subscribedRanged.AmmoChanged += OnWeaponAmmoChanged;
+            _subscribedRanged.ReloadStarted += OnWeaponReloadStarted;
+        }
+
+        _subscribedMelee = nextMelee;
+        if (_subscribedMelee != null)
+        {
+            _subscribedMelee.AmmoChanged += OnWeaponAmmoChanged;
+            _subscribedMelee.ReloadStarted += OnWeaponReloadStarted;
+        }
+    }
+
+    void UnsubscribeWeaponAmmo()
+    {
+        if (_subscribedRanged != null)
+        {
+            _subscribedRanged.AmmoChanged -= OnWeaponAmmoChanged;
+            _subscribedRanged.ReloadStarted -= OnWeaponReloadStarted;
+            _subscribedRanged = null;
+        }
+
+        if (_subscribedMelee != null)
+        {
+            _subscribedMelee.AmmoChanged -= OnWeaponAmmoChanged;
+            _subscribedMelee.ReloadStarted -= OnWeaponReloadStarted;
+            _subscribedMelee = null;
+        }
+    }
+
+    void RefreshUsesPanel()
+    {
+        ResolveUiRefs();
+
+        int magazineSize = 0;
+        int currentAmmo = 0;
+        bool reloading = false;
+
+        if (_subscribedRanged != null)
+        {
+            magazineSize = _subscribedRanged.MagazineSize;
+            currentAmmo = _subscribedRanged.CurrentAmmo;
+            reloading = _subscribedRanged.IsReloading;
+        }
+        else if (_subscribedMelee != null)
+        {
+            magazineSize = _subscribedMelee.MagazineSize;
+            currentAmmo = _subscribedMelee.CurrentAmmo;
+            reloading = _subscribedMelee.IsReloading;
+        }
+
+        bool show = magazineSize > 0;
+        if (usesPanel != null && usesPanel.activeSelf != show)
+            usesPanel.SetActive(show);
+
+        if (!show)
+            return;
+
+        ApplyUsesLabel(show: !reloading, ammo: currentAmmo);
+    }
+
+    void ApplyUsesLabel(bool show, int ammo)
+    {
+        if (usesLabel == null)
+            return;
+
+        if (usesLabel.gameObject.activeSelf != show)
+            usesLabel.gameObject.SetActive(show);
+
+        if (show)
+            usesLabel.text = ammo.ToString();
+    }
+
     void RefreshMeleeDurabilityPanel()
     {
         ResolveUiRefs();
-        UnsubscribeMelee();
 
-        MeleeWeapon melee = null;
+        MeleeWeapon melee = _subscribedMelee;
         bool show = false;
-        if (weaponHolder != null
-            && weaponHolder.IsMeleeEquipped()
-            && weaponHolder.Current is MeleeWeapon currentMelee
-            && currentMelee.Data is MeleeWeaponData meleeData
+        if (melee != null
+            && melee.Data is MeleeWeaponData meleeData
             && meleeData.HasFiniteLifetime)
         {
-            melee = currentMelee;
             show = true;
         }
 
@@ -286,8 +402,6 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
         if (!show || melee == null)
             return;
 
-        _subscribedMelee = melee;
-        _subscribedMelee.AmmoChanged += OnMeleeDurabilityChanged;
         ApplyMeleeDurabilitySlider(melee);
     }
 
@@ -301,15 +415,6 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
             ? Mathf.Clamp01((float)melee.RemainingLifetimeUsages / max)
             : 0f;
         meleeDurabilitySlider.SetValueWithoutNotify(normalized);
-    }
-
-    void UnsubscribeMelee()
-    {
-        if (_subscribedMelee == null)
-            return;
-
-        _subscribedMelee.AmmoChanged -= OnMeleeDurabilityChanged;
-        _subscribedMelee = null;
     }
 
     static int GetInventoryAmount(string itemId)
