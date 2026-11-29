@@ -53,6 +53,30 @@ public sealed class InventorySlotView : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Shows an icon without a stack amount (e.g. equipped weapon slot).
+    /// When <paramref name="frame"/> is null, the existing frame sprite is kept.
+    /// </summary>
+    public void SetIconOnly(Sprite frame, Sprite icon)
+    {
+        ResolveReferences();
+
+        if (frameImage != null && frame != null)
+            frameImage.sprite = frame;
+
+        SetActive(iconImage, true);
+        SetActive(amountLabel, false);
+
+        if (iconImage != null)
+        {
+            iconImage.sprite = icon;
+            iconImage.enabled = icon != null;
+        }
+
+        if (amountLabel != null)
+            amountLabel.text = string.Empty;
+    }
+
     static void SetActive(Component component, bool active)
     {
         if (component != null)
