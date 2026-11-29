@@ -191,6 +191,7 @@ public static class WeaponDataPrefabSetup
         SetFloat(so, "targetDetectionRadius", targetDetectionRadius);
         SetFloat(so, "omnidirectionalDetectionRadius", omnidirectionalDetectionRadius);
         SetFloat(so, "minPushTravelFraction", 0.9f);
+        SetFloat(so, "staminaCost", 0f);
         SetObjectRef(so, "animatorController", LoadByGuid<RuntimeAnimatorController>(animatorGuid));
         SetObjectRef(so, "animationProfile", LoadByGuid<PlayerEntityStateAnimationProfile>(profileGuid));
         so.ApplyModifiedPropertiesWithoutUndo();

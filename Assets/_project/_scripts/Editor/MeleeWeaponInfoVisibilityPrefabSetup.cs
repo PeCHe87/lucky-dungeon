@@ -1,13 +1,11 @@
 #if UNITY_EDITOR
-using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 /// <summary>
-/// Ensures melee weapon info visibility and ammo fill are wired on the player prefab,
+/// Ensures melee weapon info visibility / hide helpers are wired on the player prefab,
 /// and removes a scene-only duplicate ui_MeleeWeaponHUD under the player instance.
 /// </summary>
 [InitializeOnLoad]
@@ -174,30 +172,7 @@ public static class MeleeWeaponInfoVisibilityPrefabSetup
 
     static bool EnsureAmmoFill(GameObject root, WeaponHolder holder, Transform infoTransform)
     {
-        Transform fillTransform = infoTransform.Find("panel/fill");
-        if (fillTransform == null)
-            fillTransform = FindChildByName(infoTransform, "fill");
-
-        Image fillImage = fillTransform != null ? fillTransform.GetComponent<Image>() : null;
-        if (fillImage == null)
-        {
-            Debug.LogWarning("[MeleeWeaponInfoVisibilityPrefabSetup] No fill Image under ui_MeleeWeaponHUD/panel/fill.");
-            return false;
-        }
-
-        Transform bgTransform = infoTransform.Find("panel/bg");
-        if (bgTransform == null)
-            bgTransform = FindChildByName(infoTransform, "bg");
-        GameObject background = bgTransform != null ? bgTransform.gameObject : null;
-
-        Transform ammoTransform = infoTransform.Find("panel/fill/txtAmmo");
-        if (ammoTransform == null)
-            ammoTransform = infoTransform.Find("panel/txtAmmo");
-        if (ammoTransform == null)
-            ammoTransform = FindChildByName(infoTransform, "txtAmmo");
-        TextMeshProUGUI ammoLabel = ammoTransform != null
-            ? ammoTransform.GetComponent<TextMeshProUGUI>()
-            : null;
+        _ = holder;
 
         var view = root.GetComponent<MeleeWeaponInfoAmmoFill>();
         bool changed = false;
@@ -208,37 +183,21 @@ public static class MeleeWeaponInfoVisibilityPrefabSetup
         }
 
         var so = new SerializedObject(view);
-        SerializedProperty holderProp = so.FindProperty("weaponHolder");
-        SerializedProperty fillProp = so.FindProperty("fillImage");
-        SerializedProperty backgroundProp = so.FindProperty("background");
-        SerializedProperty ammoProp = so.FindProperty("ammoLabel");
-
-        if (holderProp != null && holderProp.objectReferenceValue != holder)
+        SerializedProperty infoProp = so.FindProperty("meleeWeaponInfo");
+        if (infoProp != null && infoProp.objectReferenceValue != infoTransform.gameObject)
         {
-            holderProp.objectReferenceValue = holder;
-            changed = true;
-        }
-
-        if (fillProp != null && fillProp.objectReferenceValue != fillImage)
-        {
-            fillProp.objectReferenceValue = fillImage;
-            changed = true;
-        }
-
-        if (backgroundProp != null && background != null && backgroundProp.objectReferenceValue != background)
-        {
-            backgroundProp.objectReferenceValue = background;
-            changed = true;
-        }
-
-        if (ammoProp != null && ammoLabel != null && ammoProp.objectReferenceValue != ammoLabel)
-        {
-            ammoProp.objectReferenceValue = ammoLabel;
+            infoProp.objectReferenceValue = infoTransform.gameObject;
             changed = true;
         }
 
         if (so.ApplyModifiedPropertiesWithoutUndo())
             changed = true;
+
+        if (infoTransform.gameObject.activeSelf)
+        {
+            infoTransform.gameObject.SetActive(false);
+            changed = true;
+        }
 
         return changed;
     }

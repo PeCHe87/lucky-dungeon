@@ -18,7 +18,7 @@ public sealed class MeleeWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IAt
     [Header("Debug")]
     [SerializeField] bool logDamagePipeline;
     [SerializeField] bool drawDamageRadiusGizmo = true;
-    [SerializeField] bool logMagazineReload;
+    [SerializeField] bool logLifetime;
 
     float _cooldownRemaining;
     float _attackActiveTimer;
@@ -31,10 +31,6 @@ public sealed class MeleeWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IAt
     AttackContext _pendingHitContext;
     Coroutine _pendingSwingVfxCoroutine;
 
-    int _currentAmmo;
-    float _reloadEndTime;
-    float _reloadDuration;
-    bool _isReloading;
     int _remainingLifetimeUsages;
 
     void Awake()
@@ -42,10 +38,7 @@ public sealed class MeleeWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IAt
         if (data == null)
             Debug.LogWarning($"{nameof(MeleeWeapon)} on {name}: {nameof(data)} is not assigned.", this);
         else
-        {
             ResetLifetimeUsages();
-            RefillMagazine();
-        }
 
         int maxTargets = data != null ? data.MaxTargetsPerSwing : 8;
         _overlapBuffer = new Collider[Mathf.Max(32, maxTargets * 4)];
@@ -56,9 +49,6 @@ public sealed class MeleeWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IAt
     {
         data = value;
         ResetLifetimeUsages();
-        if (data == null || _isReloading)
-            return;
-        RefillMagazine();
     }
 
     public WeaponData Data => data;
@@ -67,34 +57,16 @@ public sealed class MeleeWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IAt
     public float TargetDetectionRadius => data != null ? data.TargetDetectionRadius : 6f;
     public float OmnidirectionalDetectionRadius => data != null ? data.OmnidirectionalDetectionRadius : 8f;
 
-    public int CurrentAmmo => _currentAmmo;
-    public int MagazineSize => data != null ? data.MagazineSize : 0;
-    public bool IsReloading => _isReloading;
+    public float StaminaCost => data != null ? data.StaminaCost : 0f;
     public int RemainingLifetimeUsages => _remainingLifetimeUsages;
     public int MaxLifetimeUsages => data != null ? data.MaxLifetimeUsages : 0;
 
-    /// <summary>0–1 while reloading (empty → full). 1 when not reloading or reload duration is 0.</summary>
-    public float ReloadProgress
-    {
-        get
-        {
-            if (!_isReloading)
-                return 1f;
-            if (_reloadDuration <= 0f)
-                return 1f;
-            return 1f - Mathf.Clamp01((_reloadEndTime - Time.time) / _reloadDuration);
-        }
-    }
-
-    public event Action ReloadStarted;
-    public event Action AmmoChanged;
+    /// <summary>Fired when lifetime durability changes (successful damaging hits).</summary>
+    public event Action LifetimeChanged;
 
     public bool IsAttackActive => _attackActiveTimer > 0f;
 
-    public bool IsAttackReady =>
-        !_isReloading
-        && _currentAmmo > 0
-        && _cooldownRemaining <= 0f;
+    public bool IsAttackReady => _cooldownRemaining <= 0f;
 
     public void CancelAttack()
     {
@@ -212,14 +184,6 @@ public sealed class MeleeWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IAt
             _cooldownRemaining -= Time.deltaTime;
         if (_attackActiveTimer > 0f)
             _attackActiveTimer -= Time.deltaTime;
-
-        if (!_isReloading)
-            return;
-
-        if (Time.time < _reloadEndTime)
-            return;
-
-        FinishReload();
     }
 
     /// <summary>Begins a melee swing: cooldown, lunge, arms context for the next clip start. No overlap yet.</summary>
@@ -228,8 +192,6 @@ public sealed class MeleeWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IAt
     public bool TryBeginAttack(in AttackContext ctx)
     {
         if (data == null || ctx.attacker == null)
-            return false;
-        if (_isReloading || _currentAmmo <= 0)
             return false;
         if (_cooldownRemaining > 0f)
             return false;
@@ -352,45 +314,26 @@ public sealed class MeleeWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IAt
 
         int hits = ApplyDamage(in ctx);
         onAttackPerformed?.Invoke();
-        ConsumeAmmo(hitLanded: hits > 0);
+        ApplyLifetimeWear(hitLanded: hits > 0);
     }
 
-    void ConsumeAmmo(bool hitLanded)
+    void ApplyLifetimeWear(bool hitLanded)
     {
-        if (data == null || _currentAmmo <= 0)
+        if (data == null || !hitLanded || !data.HasFiniteLifetime || _remainingLifetimeUsages <= 0)
             return;
 
-        _currentAmmo--;
-        LogMagazine($"Charge consumed ({_currentAmmo}/{data.MagazineSize}).");
+        _remainingLifetimeUsages--;
+        LogLifetime($"Lifetime remaining {_remainingLifetimeUsages}/{data.MaxLifetimeUsages}.");
+        LifetimeChanged?.Invoke();
 
-        // Durability only wears on a real damage hit — whiffs do not consume lifetime.
-        if (hitLanded && data.HasFiniteLifetime && _remainingLifetimeUsages > 0)
-        {
-            _remainingLifetimeUsages--;
-            LogMagazine($"Lifetime remaining {_remainingLifetimeUsages}/{data.MaxLifetimeUsages}.");
-        }
-
-        AmmoChanged?.Invoke();
-
-        if (data.HasFiniteLifetime && _remainingLifetimeUsages <= 0)
-        {
+        if (_remainingLifetimeUsages <= 0)
             BreakWeapon();
-            return;
-        }
-
-        if (_currentAmmo > 0)
-            return;
-
-        StartReload();
     }
 
     void BreakWeapon()
     {
-        _isReloading = false;
-        _reloadEndTime = 0f;
-        _reloadDuration = 0f;
         CancelAttack();
-        LogMagazine("Lifetime exhausted — reverting to broken melee fallback.");
+        LogLifetime("Lifetime exhausted — reverting to broken melee fallback.");
 
         if (data != null)
             GameEvents.RaiseWeaponBroken(data);
@@ -408,41 +351,12 @@ public sealed class MeleeWeapon : MonoBehaviour, IWeapon, IWeaponDataSource, IAt
     void ResetLifetimeUsages()
     {
         _remainingLifetimeUsages = data != null && data.HasFiniteLifetime ? data.MaxLifetimeUsages : 0;
+        LifetimeChanged?.Invoke();
     }
 
-    void StartReload()
+    void LogLifetime(string message)
     {
-        if (data == null || _isReloading)
-            return;
-
-        _isReloading = true;
-        _reloadDuration = data.ReloadTime;
-        _reloadEndTime = Time.time + _reloadDuration;
-        LogMagazine($"Reload started ({data.ReloadTime:0.##}s).");
-        ReloadStarted?.Invoke();
-
-        if (_reloadDuration <= 0f)
-            FinishReload();
-    }
-
-    void FinishReload()
-    {
-        _isReloading = false;
-        _reloadEndTime = 0f;
-        _reloadDuration = 0f;
-        RefillMagazine();
-        LogMagazine($"Reload finished. Magazine refilled ({_currentAmmo}/{(data != null ? data.MagazineSize : 0)}).");
-        AmmoChanged?.Invoke();
-    }
-
-    void RefillMagazine()
-    {
-        _currentAmmo = data != null ? data.MagazineSize : 0;
-    }
-
-    void LogMagazine(string message)
-    {
-        if (!logMagazineReload)
+        if (!logLifetime)
             return;
         Debug.Log($"[MeleeWeapon:{name}] {message}", this);
     }

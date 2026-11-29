@@ -31,6 +31,8 @@ public sealed class PlayerAttackController : MonoBehaviour
     [SerializeField] PlayerEntityState playerEntityState;
     [Tooltip("If unset, uses PlayerEntityStateAnimator on this GameObject.")]
     [SerializeField] PlayerEntityStateAnimator entityStateAnimator;
+    [Tooltip("If unset, uses PlayerStamina on this GameObject.")]
+    [SerializeField] PlayerStamina playerStamina;
 
     IAttackIntentProvider _attackProvider;
     IMoveIntentProvider _moveProvider;
@@ -44,7 +46,6 @@ public sealed class PlayerAttackController : MonoBehaviour
     bool _hasBufferedAttackPress;
     bool _deferMagazineEmptyCancel;
     RangedWeapon _subscribedRangedWeapon;
-    MeleeWeapon _subscribedMeleeWeapon;
 
     /// <summary>World position used as melee overlap origin (<see cref="AttackContext.attacker"/>).</summary>
     public Transform AttackOriginTransform => transform;
@@ -104,6 +105,9 @@ public sealed class PlayerAttackController : MonoBehaviour
             _moveProvider = GetComponent<IMoveIntentProvider>();
 
         _dashProvider = GetComponent<IDashIntentProvider>();
+
+        if (playerStamina == null)
+            playerStamina = GetComponent<PlayerStamina>();
     }
 
     void OnEnable()
@@ -140,29 +144,16 @@ public sealed class PlayerAttackController : MonoBehaviour
         RangedWeapon nextRanged = weaponHolder != null && weaponHolder.Current is RangedWeapon ranged
             ? ranged
             : null;
-        MeleeWeapon nextMelee = weaponHolder != null && weaponHolder.Current is MeleeWeapon melee
-            ? melee
-            : null;
 
-        if (_subscribedRangedWeapon != nextRanged)
-        {
-            if (_subscribedRangedWeapon != null)
-                _subscribedRangedWeapon.ReloadStarted -= OnWeaponReloadStarted;
+        if (_subscribedRangedWeapon == nextRanged)
+            return;
 
-            _subscribedRangedWeapon = nextRanged;
-            if (_subscribedRangedWeapon != null)
-                _subscribedRangedWeapon.ReloadStarted += OnWeaponReloadStarted;
-        }
+        if (_subscribedRangedWeapon != null)
+            _subscribedRangedWeapon.ReloadStarted -= OnWeaponReloadStarted;
 
-        if (_subscribedMeleeWeapon != nextMelee)
-        {
-            if (_subscribedMeleeWeapon != null)
-                _subscribedMeleeWeapon.ReloadStarted -= OnWeaponReloadStarted;
-
-            _subscribedMeleeWeapon = nextMelee;
-            if (_subscribedMeleeWeapon != null)
-                _subscribedMeleeWeapon.ReloadStarted += OnWeaponReloadStarted;
-        }
+        _subscribedRangedWeapon = nextRanged;
+        if (_subscribedRangedWeapon != null)
+            _subscribedRangedWeapon.ReloadStarted += OnWeaponReloadStarted;
     }
 
     void UnsubscribeWeaponReload()
@@ -171,12 +162,6 @@ public sealed class PlayerAttackController : MonoBehaviour
         {
             _subscribedRangedWeapon.ReloadStarted -= OnWeaponReloadStarted;
             _subscribedRangedWeapon = null;
-        }
-
-        if (_subscribedMeleeWeapon != null)
-        {
-            _subscribedMeleeWeapon.ReloadStarted -= OnWeaponReloadStarted;
-            _subscribedMeleeWeapon = null;
         }
     }
 
@@ -331,13 +316,7 @@ public sealed class PlayerAttackController : MonoBehaviour
         if (weaponHolder == null)
             return false;
 
-        if (weaponHolder.Current is RangedWeapon ranged && ranged.IsReloading)
-            return true;
-
-        if (weaponHolder.Current is MeleeWeapon melee && melee.IsReloading)
-            return true;
-
-        return false;
+        return weaponHolder.Current is RangedWeapon ranged && ranged.IsReloading;
     }
 
     bool IsExplicitAttackPressUnavailable() =>
@@ -507,6 +486,9 @@ public sealed class PlayerAttackController : MonoBehaviour
 
     bool TryProcessMeleeAttack(MeleeWeapon melee, in AttackContext ctx, bool pressed)
     {
+        if (!TryConsumeMeleeStamina(melee))
+            return false;
+
         Vector3 origin = AttackOriginTransform.position;
         Transform target = ctx.optionalTarget;
 
@@ -576,6 +558,17 @@ public sealed class PlayerAttackController : MonoBehaviour
     }
 
     void EndApproachPresentation() => MeleeApproachCancelled?.Invoke();
+
+    bool TryConsumeMeleeStamina(MeleeWeapon melee)
+    {
+        if (playerStamina == null)
+            playerStamina = GetComponent<PlayerStamina>();
+        if (playerStamina == null)
+            return true;
+
+        float cost = melee != null ? melee.StaminaCost : 0f;
+        return playerStamina.TryConsume(cost);
+    }
 
     void CancelPendingMeleeApproach()
     {

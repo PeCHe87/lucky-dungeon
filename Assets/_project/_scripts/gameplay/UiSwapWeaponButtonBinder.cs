@@ -30,8 +30,8 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
     [SerializeField] Image ammoIcon;
     [SerializeField] TextMeshProUGUI ammoLabel;
 
-    [Header("Magazine / uses")]
-    [Tooltip("Shows magazine bullets (ranged) or charge uses (melee) for the equipped weapon.")]
+    [Header("Magazine")]
+    [Tooltip("Shows magazine bullets for the equipped ranged weapon.")]
     [SerializeField] GameObject usesPanel;
     [SerializeField] TextMeshProUGUI usesLabel;
 
@@ -126,14 +126,15 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
         }
     }
 
-    void OnWeaponAmmoChanged()
+    void OnWeaponAmmoChanged() => RefreshUsesPanel();
+
+    void OnWeaponReloadStarted() => RefreshUsesPanel();
+
+    void OnMeleeLifetimeChanged()
     {
-        RefreshUsesPanel();
         if (_subscribedMelee != null)
             ApplyMeleeDurabilitySlider(_subscribedMelee);
     }
-
-    void OnWeaponReloadStarted() => RefreshUsesPanel();
 
     void RefreshEquippedWeaponUi()
     {
@@ -317,10 +318,7 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
 
         _subscribedMelee = nextMelee;
         if (_subscribedMelee != null)
-        {
-            _subscribedMelee.AmmoChanged += OnWeaponAmmoChanged;
-            _subscribedMelee.ReloadStarted += OnWeaponReloadStarted;
-        }
+            _subscribedMelee.LifetimeChanged += OnMeleeLifetimeChanged;
     }
 
     void UnsubscribeWeaponAmmo()
@@ -334,8 +332,7 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
 
         if (_subscribedMelee != null)
         {
-            _subscribedMelee.AmmoChanged -= OnWeaponAmmoChanged;
-            _subscribedMelee.ReloadStarted -= OnWeaponReloadStarted;
+            _subscribedMelee.LifetimeChanged -= OnMeleeLifetimeChanged;
             _subscribedMelee = null;
         }
     }
@@ -353,12 +350,6 @@ public sealed class UiSwapWeaponButtonBinder : MonoBehaviour, IPointerDownHandle
             magazineSize = _subscribedRanged.MagazineSize;
             currentAmmo = _subscribedRanged.CurrentAmmo;
             reloading = _subscribedRanged.IsReloading;
-        }
-        else if (_subscribedMelee != null)
-        {
-            magazineSize = _subscribedMelee.MagazineSize;
-            currentAmmo = _subscribedMelee.CurrentAmmo;
-            reloading = _subscribedMelee.IsReloading;
         }
 
         bool show = magazineSize > 0;

@@ -20,6 +20,7 @@ public sealed class DashJoystickDoubleTapController : MonoBehaviour
     [SerializeField] DashMotionTrailEffect trailEffect;
     [SerializeField] DashCooldownRingView cooldownRing;
     [SerializeField] PlayerEntityState playerEntityState;
+    [SerializeField] PlayerStamina playerStamina;
 
     CharacterController _characterController;
     IDashIntentProvider _dashProvider;
@@ -51,6 +52,8 @@ public sealed class DashJoystickDoubleTapController : MonoBehaviour
             cooldownRing = GetComponent<DashCooldownRingView>();
         if (playerEntityState == null)
             playerEntityState = GetComponent<PlayerEntityState>();
+        if (playerStamina == null)
+            playerStamina = GetComponent<PlayerStamina>();
     }
 
     void Update()
@@ -84,6 +87,11 @@ public sealed class DashJoystickDoubleTapController : MonoBehaviour
     void TryStartDash()
     {
         if (!IsDashAvailable)
+            return;
+
+        if (playerStamina == null)
+            playerStamina = GetComponent<PlayerStamina>();
+        if (playerStamina != null && !playerStamina.TryConsume(playerStamina.DashStaminaCost))
             return;
 
         Vector3 dashDir = ResolveDashDirection();

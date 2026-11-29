@@ -60,9 +60,9 @@ public sealed class MeleeWeaponInfoVisibility : MonoBehaviour
         if (meleeWeaponInfo == null)
             return;
 
-        bool show = weaponHolder != null && weaponHolder.IsMeleeEquipped();
-        if (meleeWeaponInfo.activeSelf != show)
-            meleeWeaponInfo.SetActive(show);
+        // Melee no longer has magazine charges; keep the legacy ammo HUD hidden.
+        if (meleeWeaponInfo.activeSelf)
+            meleeWeaponInfo.SetActive(false);
     }
 
     static Transform FindChildByName(Transform root, string childName)

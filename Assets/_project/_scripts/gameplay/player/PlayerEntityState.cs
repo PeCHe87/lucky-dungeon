@@ -76,6 +76,9 @@ public sealed class PlayerEntityState : MonoBehaviour
         if (GetComponent<PlayerRunStateBinder>() == null)
             gameObject.AddComponent<PlayerRunStateBinder>();
 
+        if (GetComponent<PlayerStamina>() == null)
+            gameObject.AddComponent<PlayerStamina>();
+
         if (GetComponent<PlayerRangedStopFaceTarget>() == null)
             gameObject.AddComponent<PlayerRangedStopFaceTarget>();
 

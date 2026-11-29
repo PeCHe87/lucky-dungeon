@@ -33485,6 +33485,10 @@ PrefabInstance:
       propertyPath: rightHand
       value: 
       objectReference: {fileID: 3583502236698167366}
+    - target: {fileID: 5467469263869820768, guid: 414b640f1e765e14a84ad2ed17aba415, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 4
+      objectReference: {fileID: 0}
     - target: {fileID: 7257487282284125000, guid: 414b640f1e765e14a84ad2ed17aba415, type: 3}
       propertyPath: m_Name
       value: player
@@ -33493,6 +33497,14 @@ PrefabInstance:
       propertyPath: targetCamera
       value: 
       objectReference: {fileID: 330585545}
+    - target: {fileID: 9012345678901234513, guid: 414b640f1e765e14a84ad2ed17aba415, type: 3}
+      propertyPath: dashCooldown
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9012345678901234530, guid: 414b640f1e765e14a84ad2ed17aba415, type: 3}
+      propertyPath: regenDelaySeconds
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -33545,6 +33557,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b791060a9d7216141aad2d60bb017cac, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatEntityHealth
+--- !u!114 &7183177815072600326 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 9012345678901234530, guid: 414b640f1e765e14a84ad2ed17aba415, type: 3}
+  m_PrefabInstance: {fileID: 7183177815072600264}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e1dae95b1a01a842819bf9607b1c4c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerStamina
 --- !u!4 &7222279295438803496
 Transform:
   m_ObjectHideFlags: 0
@@ -34443,6 +34466,10 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7911195288534250123, guid: 3813feb57b25d254095722eea59f3844, type: 3}
+      propertyPath: playerStamina
+      value: 
+      objectReference: {fileID: 7183177815072600326}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -26,10 +26,9 @@ public sealed class MeleeWeaponData : WeaponData
     [SerializeField, Min(0.01f)] float maxApproachLungeDistance = 6f;
     [SerializeField, Min(0.01f)] float approachLungeSpeed = 12f;
 
-    [Header("Magazine")]
-    [SerializeField, Min(1)] int magazineSize = 6;
-    [Tooltip("Magazine reload duration in seconds (scaled time).")]
-    [SerializeField, Min(0f)] float reloadTime = 1.5f;
+    [Header("Stamina")]
+    [Tooltip("Stamina consumed when the player starts an attack with this weapon (including approach).")]
+    [SerializeField, Min(0f)] float staminaCost = 15f;
 
     [Header("Lifetime")]
     [Tooltip("Total successful swings before this weapon is destroyed. 0 = infinite (fists / enemies).")]
@@ -50,8 +49,7 @@ public sealed class MeleeWeaponData : WeaponData
     public float ApproachStopBuffer => approachStopBuffer;
     public float MaxApproachLungeDistance => maxApproachLungeDistance;
     public float ApproachLungeSpeed => approachLungeSpeed;
-    public int MagazineSize => magazineSize;
-    public float ReloadTime => reloadTime;
+    public float StaminaCost => staminaCost;
     public int MaxLifetimeUsages => maxLifetimeUsages;
     public bool HasFiniteLifetime => maxLifetimeUsages > 0;
 

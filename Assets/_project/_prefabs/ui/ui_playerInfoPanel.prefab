@@ -84,6 +84,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8844194758342461907}
+  - component: {fileID: 7911195288534250123}
   m_Layer: 5
   m_Name: stamina
   m_TagString: Untagged
@@ -113,6 +114,20 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &7911195288534250123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 399039157191912035}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d023f0f7592cebd4786bcb0dd5c6abc2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StaminaPanelView
+  playerStamina: {fileID: 0}
+  fillProgress: {fileID: 4760625048636683315}
 --- !u!1 &1547093805290912008
 GameObject:
   m_ObjectHideFlags: 0
@@ -1606,7 +1621,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3791931332820266461, guid: fb0f2dcdc459d41db8791ec6868235ca, type: 3}
       propertyPath: m_Name
-      value: Slider01_White_stamina_bg
+      value: bg
       objectReference: {fileID: 0}
     - target: {fileID: 3791931333130073233, guid: fb0f2dcdc459d41db8791ec6868235ca, type: 3}
       propertyPath: m_Color.b
@@ -2071,7 +2086,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3791931332820266461, guid: fb0f2dcdc459d41db8791ec6868235ca, type: 3}
       propertyPath: m_Name
-      value: Slider01_White_stamina
+      value: fillProgress
       objectReference: {fileID: 0}
     - target: {fileID: 3791931333130073233, guid: fb0f2dcdc459d41db8791ec6868235ca, type: 3}
       propertyPath: m_Color.b
@@ -2107,3 +2122,14 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3791931332820266460, guid: fb0f2dcdc459d41db8791ec6868235ca, type: 3}
   m_PrefabInstance: {fileID: 8542913112569551344}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &4760625048636683315 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3791931332820266435, guid: fb0f2dcdc459d41db8791ec6868235ca, type: 3}
+  m_PrefabInstance: {fileID: 8542913112569551344}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67db9e8f0e2ae9c40bc1e2b64352a6b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

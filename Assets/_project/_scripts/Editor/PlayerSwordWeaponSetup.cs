@@ -108,8 +108,7 @@ public static class PlayerSwordWeaponSetup
         so.FindProperty("approachStopBuffer").floatValue = 0.3f;
         so.FindProperty("maxApproachLungeDistance").floatValue = 6f;
         so.FindProperty("approachLungeSpeed").floatValue = 12f;
-        so.FindProperty("magazineSize").intValue = 8;
-        so.FindProperty("reloadTime").floatValue = 2.5f;
+        so.FindProperty("staminaCost").floatValue = 15f;
 
         SerializedProperty sockets = so.FindProperty("visualSockets");
         sockets.arraySize = 1;
